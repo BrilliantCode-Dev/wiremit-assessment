@@ -1,4 +1,13 @@
 import { useState } from "react";
+import { Box, Stack } from "@mui/material";
+import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
+import ActionButton from "./components/ActionButton";
+import DashboardCard from "./components/DashboardCard";
+import FormTextField from "./components/FormTextField";
+import SectionHeader from "./components/SectionHeader";
+import StatusAlert from "./components/StatusAlert";
+import StatusSelect from "./components/StatusSelect";
+import TransferTable from "./components/TransferTable";
 
 function TransferList() {
   const [customerId, setCustomerId] = useState("");
@@ -7,7 +16,8 @@ function TransferList() {
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
 
-  async function handleShow() {
+  async function handleShow(event) {
+    event.preventDefault();
     setTransfers([]);
 
     if (!customerId) {
@@ -41,53 +51,39 @@ function TransferList() {
   }
 
   return (
-    <div>
-      <h2>View a customer's transfers</h2>
-      <input
-        type="number"
-        placeholder="Customer ID"
-        value={customerId}
-        onChange={(e) => setCustomerId(e.target.value)}
+    <DashboardCard className="transfer-list-card">
+      <SectionHeader
+        title="View customer transfers"
+        description="Search by customer ID and optionally filter by status."
       />
-      <select value={status} onChange={(e) => setStatus(e.target.value)}>
-        <option value="">All statuses</option>
-        <option>PENDING</option>
-        <option>PAID</option>
-        <option>FAILED</option>
-        <option>CANCELLED</option>
-      </select>
-      <button onClick={handleShow}>Show</button>
-      <p className={isError ? "error" : "success"}>{message}</p>
 
-      {transfers.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Recipient</th>
-              <th>Amount</th>
-              <th>Fee</th>
-              <th>Total</th>
-              <th>Status</th>
-              <th>Created</th>
-            </tr>
-          </thead>
-          <tbody>
-            {transfers.map((t) => (
-              <tr key={t.id}>
-                <td>{t.id}</td>
-                <td>{t.recipientId}</td>
-                <td>{Number(t.amount).toFixed(2)}</td>
-                <td>{Number(t.fee).toFixed(2)}</td>
-                <td>{Number(t.total).toFixed(2)}</td>
-                <td>{t.status}</td>
-                <td>{t.createdAt.slice(0, 16).replace("T", " ")}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </div>
+      <Box component="form" onSubmit={handleShow}>
+        <Stack className="filter-row" direction={{ xs: "column", sm: "row" }} spacing={2}>
+          <FormTextField
+            required
+            type="number"
+            label="Customer ID"
+            value={customerId}
+            onChange={(e) => setCustomerId(e.target.value)}
+          />
+          <StatusSelect
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          />
+          <ActionButton
+            className="secondary-action"
+            type="submit"
+            startIcon={<SearchRoundedIcon />}
+          >
+            Show transfers
+          </ActionButton>
+        </Stack>
+      </Box>
+
+      <StatusAlert message={message} isError={isError} />
+
+      {transfers.length > 0 && <TransferTable transfers={transfers} />}
+    </DashboardCard>
   );
 }
 

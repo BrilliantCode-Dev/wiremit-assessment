@@ -1,4 +1,11 @@
 import { useState } from "react";
+import { Box, Stack } from "@mui/material";
+import SendRoundedIcon from "@mui/icons-material/SendRounded";
+import ActionButton from "./components/ActionButton";
+import DashboardCard from "./components/DashboardCard";
+import FormTextField from "./components/FormTextField";
+import SectionHeader from "./components/SectionHeader";
+import StatusAlert from "./components/StatusAlert";
 
 function CreateTransfer() {
   const [customerId, setCustomerId] = useState("");
@@ -7,7 +14,9 @@ function CreateTransfer() {
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
 
-  async function handleSend() {
+  async function handleSend(event) {
+    event.preventDefault();
+
     const body = {
       customerId: parseInt(customerId),
       recipientId: parseInt(recipientId),
@@ -38,33 +47,51 @@ function CreateTransfer() {
   }
 
   return (
-    <div>
-      <h2>Create a transfer</h2>
-      <input
-        type="number"
-        placeholder="Customer ID"
-        value={customerId}
-        onChange={(e) => setCustomerId(e.target.value)}
+    <DashboardCard>
+      <SectionHeader
+        title="Create a transfer"
+        description="Enter the customer, recipient, and amount to start a transfer."
       />
-      <br />
-      <input
-        type="number"
-        placeholder="Recipient ID"
-        value={recipientId}
-        onChange={(e) => setRecipientId(e.target.value)}
-      />
-      <br />
-      <input
-        type="number"
-        step="0.01"
-        placeholder="Amount (USD)"
-        value={amount}
-        onChange={(e) => setAmount(e.target.value)}
-      />
-      <br />
-      <button onClick={handleSend}>Send</button>
-      <p className={isError ? "error" : "success"}>{message}</p>
-    </div>
+
+      <Box component="form" onSubmit={handleSend}>
+        <Stack spacing={2}>
+          <FormTextField
+            fullWidth
+            required
+            type="number"
+            label="Customer ID"
+            value={customerId}
+            onChange={(e) => setCustomerId(e.target.value)}
+          />
+          <FormTextField
+            fullWidth
+            required
+            type="number"
+            label="Recipient ID"
+            value={recipientId}
+            onChange={(e) => setRecipientId(e.target.value)}
+          />
+          <FormTextField
+            fullWidth
+            required
+            type="number"
+            label="Amount (USD)"
+            value={amount}
+            inputProps={{ step: "0.01", min: "0" }}
+            onChange={(e) => setAmount(e.target.value)}
+          />
+          <ActionButton
+            className="primary-action"
+            type="submit"
+            endIcon={<SendRoundedIcon />}
+          >
+            Send transfer
+          </ActionButton>
+        </Stack>
+      </Box>
+
+      <StatusAlert message={message} isError={isError} />
+    </DashboardCard>
   );
 }
 
