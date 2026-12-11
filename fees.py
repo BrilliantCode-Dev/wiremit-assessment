@@ -13,3 +13,9 @@ def calculate_fee(amount):
         fee = Decimal("2.00")
 
     return fee.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+
+#if __name__ == "__main__":
+ #   for amount in [10, 50, 66.67, 100, 1000]:
+  #      print(amount, "->", calculate_fee(amount))

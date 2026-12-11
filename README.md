@@ -157,3 +157,15 @@ Only the 7 fee unit tests:
 ```
 python -m unittest test_fees.py -v
 ```
+
+
+### Task 2: run the fee function and its tests
+Show the fee for the five task amounts:
+```
+python fees.py
+```
+Run the unit tests:
+```
+python -m unittest test_fees.py -v
+```
+Expected: `Ran 7 tests` and `OK`.
