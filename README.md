@@ -17,3 +17,18 @@ Fixed the function in `fees.py`:
 - Added a check that the amount is between 10 and 1,000
 
 Run the tests: `python -m unittest test_fees.py -v`
+
+
+## Task 3: API (Django)
+Endpoints:
+- `GET /health`
+- `POST /transfers`
+- `GET /transfers/{id}`
+- `PATCH /transfers/{id}/cancel`
+- `GET /customers/{id}/transfers` (optional `?status=`)
+
+Fee rule: 3% of the amount, minimum USD 2.00. Amount must be between USD 10 and 1,000.
+
+Tables come from `schema.sql`, so Django migrations are not used.
+
+Tests: `python manage.py test` (the API tests load `schema.sql` into a temporary test database).
