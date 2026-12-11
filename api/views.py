@@ -83,3 +83,21 @@ def get_transfer(request, transfer_id):
         return Response({"error": "Transfer not found"}, status=404)
 
     return Response(row_to_transfer(row))
+
+@api_view(["PATCH"])
+def cancel_transfer(request, transfer_id):
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "UPDATE transfers SET status = 'CANCELLED' "
+            "WHERE id = %s AND status = 'PENDING' RETURNING " + COLUMNS,
+            [transfer_id],
+        )
+        row = cursor.fetchone()
+
+        if row is None:
+            cursor.execute("SELECT id FROM transfers WHERE id = %s", [transfer_id])
+            if cursor.fetchone() is None:
+                return Response({"error": "Transfer not found"}, status=404)
+            return Response({"error": "Only PENDING transfers can be cancelled"}, status=409)
+
+    return Response(row_to_transfer(row))
