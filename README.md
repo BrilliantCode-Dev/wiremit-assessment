@@ -57,3 +57,103 @@ Tests: `python manage.py test` (the API tests load `schema.sql` into a temporary
 
 ### Not finished
 - Only two API tests were written (invalid amount on POST, cancel a pending transfer).
+
+
+#########################################
+
+## Demo: endpoints to test
+The server runs at `http://127.0.0.1:8000`. Open each address in the browser. For POST and PATCH, the page says "Method Not Allowed" at first. Scroll to the bottom, choose `application/json`, paste the body and click the **POST** or **PATCH** button.
+
+### 1. Health check
+Address:
+```
+http://127.0.0.1:8000/health
+```
+Expected: `{"status": "ok"}`
+
+### 2. Create a transfer (valid)
+Address:
+```
+http://127.0.0.1:8000/transfers
+```
+Body:
+```
+{"customerId": 1, "recipientId": 1, "amount": 100}
+```
+Expected: **201 Created**, fee 3.0, total 103.0, status PENDING. Note the `id` (11 on a fresh load of `schema.sql`).
+
+### 3. Create a transfer (invalid)
+Same address. Body:
+```
+{"customerId": 1, "recipientId": 1, "amount": 5}
+```
+Expected: **400**, "amount must be between 10 and 1000"
+
+Recipient that belongs to another customer:
+```
+{"customerId": 1, "recipientId": 3, "amount": 100}
+```
+Expected: **400**, "Recipient does not belong to this customer"
+
+### 4. Get one transfer
+```
+http://127.0.0.1:8000/transfers/1
+```
+Expected: **200**, the transfer.
+```
+http://127.0.0.1:8000/transfers/999
+```
+Expected: **404**, "Transfer not found"
+
+### 5. Cancel a transfer
+Use the id of the transfer created in step 2 (11 here). Address:
+```
+http://127.0.0.1:8000/transfers/11/cancel
+```
+Body:
+```
+{}
+```
+Click **PATCH**. Expected: **200**, status CANCELLED. Click PATCH again. Expected: **409**, "Only PENDING transfers can be cancelled".
+
+Cancelling a PAID transfer also gives 409:
+```
+http://127.0.0.1:8000/transfers/1/cancel
+```
+
+### 6. List a customer's transfers
+Newest first:
+```
+http://127.0.0.1:8000/customers/1/transfers
+```
+Filter by status:
+```
+http://127.0.0.1:8000/customers/1/transfers?status=PAID
+```
+Invalid status. Expected: **400**
+```
+http://127.0.0.1:8000/customers/1/transfers?status=abc
+```
+Customer that doesn't exist. Expected: **404**
+```
+http://127.0.0.1:8000/customers/99/transfers
+```
+
+To reset the sample data at any time, run `schema.sql` again.
+
+## Run the automated tests
+Stop the server first (**Ctrl+C**). In the terminal, with the virtual environment active, set the database password and run all the tests:
+```
+$env:DB_PASSWORD='your-postgres-password'
+python manage.py test
+```
+Type `yes` if it asks about deleting the test database. Expected: `Ran 9 tests` and `OK`.
+
+Only the 2 API tests:
+```
+python manage.py test api
+```
+Only the 7 fee unit tests:
+```
+python -m unittest test_fees.py -v
+```
