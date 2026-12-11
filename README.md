@@ -32,3 +32,28 @@ Fee rule: 3% of the amount, minimum USD 2.00. Amount must be between USD 10 and 
 Tables come from `schema.sql`, so Django migrations are not used.
 
 Tests: `python manage.py test` (the API tests load `schema.sql` into a temporary test database).
+
+
+## Task 4: Run it anywhere
+
+### Start the service
+1. Copy the example settings: `cp .env.example .env` (Windows: `copy .env.example .env`)
+2. Open `.env` and set a database password. Never commit this file.
+3. Start the API and the database with one command: `docker compose up --build`
+4. Open http://localhost:8000/health. It returns `{"status": "ok"}`.
+
+`schema.sql` loads automatically the first time the database starts, so the tables and sample data are ready. To reload from scratch: `docker compose down -v`, then start again.
+
+### Run the tests
+- With Docker: `docker compose exec api python manage.py test`
+- Without Docker: set the `DB_*` variables from `.env.example`, then `python manage.py test`
+- Tests also run on every push with GitHub Actions (`.github/workflows/tests.yml`), which also builds the Docker setup and checks `/health`.
+
+### What I would do next
+- Add tests for the remaining endpoints
+- Use gunicorn instead of the Django development server
+- Add authentication and pagination
+- Pin package versions in `requirements.txt`
+
+### Not finished
+- Only two API tests were written (invalid amount on POST, cancel a pending transfer).
