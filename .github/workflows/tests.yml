@@ -38,3 +38,31 @@ jobs:
       - run: pip install -r requirements.txt
 
       - run: python manage.py test
+
+
+#GitHub build and start Docker setup
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create .env from the example
+        run: cp .env.example .env
+
+      - name: Build and start the API and database
+        run: docker compose up -d --build
+
+      - name: Check the API is running
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fs http://localhost:8000/health; then exit 0; fi
+            sleep 2
+          done
+          docker compose logs
+          exit 1
+
+      - name: Check the sample data was loaded
+        run: curl -f http://localhost:8000/customers/1/transfers
+
+      - name: Stop everything
+        run: docker compose down -v
