@@ -101,3 +101,30 @@ def cancel_transfer(request, transfer_id):
             return Response({"error": "Only PENDING transfers can be cancelled"}, status=409)
 
     return Response(row_to_transfer(row))
+
+@api_view(["GET"])
+def customer_transfers(request, customer_id):
+    status = request.query_params.get("status")
+
+    if status is not None:
+        status = status.upper()
+        if status not in ["PENDING", "PAID", "FAILED", "CANCELLED"]:
+            return Response({"error": "status must be PENDING, PAID, FAILED or CANCELLED"}, status=400)
+
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT id FROM customers WHERE id = %s", [customer_id])
+        if cursor.fetchone() is None:
+            return Response({"error": "Customer not found"}, status=404)
+
+        sql = "SELECT " + COLUMNS + " FROM transfers WHERE customer_id = %s"
+        params = [customer_id]
+
+        if status:
+            sql += " AND status = %s"
+            params.append(status)
+
+        sql += " ORDER BY created_at DESC"
+        cursor.execute(sql, params)
+        rows = cursor.fetchall()
+
+    return Response([row_to_transfer(row) for row in rows])
