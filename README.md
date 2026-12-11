@@ -169,3 +169,33 @@ Run the unit tests:
 python -m unittest test_fees.py -v
 ```
 Expected: `Ran 7 tests` and `OK`.
+
+
+## Task 4: Run it anywhere
+
+### Start with Docker
+1. Copy the example settings: `copy .env.example .env`
+2. Open `.env` and set a database password. Never commit this file.
+3. Start the API and the database with one command:
+```
+docker compose up --build
+```
+4. Open http://127.0.0.1:8000/health. It returns `{"status": "ok"}`.
+
+`schema.sql` loads automatically the first time the database starts, so the tables and sample data are ready.
+
+Run the tests inside the container:
+```
+docker compose exec api python manage.py test
+```
+
+### Start without Docker
+Load `schema.sql` into PostgreSQL, then:
+```
+venv\Scripts\activate
+$env:DB_PASSWORD='your-postgres-password'
+python manage.py runserver
+```
+
+### Continuous integration
+`.github/workflows/tests.yml` runs on every push. The `test` job runs all the tests, and the `docker` job builds the Docker setup, starts it and checks `/health` and the sample data. See the **Actions** tab on GitHub.
