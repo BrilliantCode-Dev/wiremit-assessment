@@ -1,12 +1,11 @@
 # Wiremit Transfers Service
 
 ## Task 1: Database
-- `schema.sql` creates the tables (customers, recipients, transfers) and adds sample data.
-- `queries.sql` has the three queries (a), (b) and (c).
-- Run both files on a PostgreSQL database.
+`schema.sql` creates the tables (customers, recipients, transfers) and adds sample data.
+`queries.sql` has the three queries (a), (b) and (c).
+Run both files on a PostgreSQL database.
 
 Assumption: query (b) counts only PENDING and PAID transfers. The sample data uses dates relative to today, so (b) depends on the day it is run.
-
 
 ## Task 2: Fee calculation
 Fixed the function in `fees.py`:
@@ -16,8 +15,16 @@ Fixed the function in `fees.py`:
 - Used Decimal instead of float for exact money values
 - Added a check that the amount is between 10 and 1,000
 
-Run the tests: `python -m unittest test_fees.py -v`
-
+### Run the fee function and its tests
+Show the fee for the five task amounts:
+```
+python fees.py
+```
+Run the unit tests:
+```
+python -m unittest test_fees.py -v
+```
+Expected: `Ran 7 tests` and `OK`.
 
 ## Task 3: API (Django)
 Endpoints:
@@ -31,47 +38,17 @@ Fee rule: 3% of the amount, minimum USD 2.00. Amount must be between USD 10 and 
 
 Tables come from `schema.sql`, so Django migrations are not used.
 
-Tests: `python manage.py test` (the API tests load `schema.sql` into a temporary test database).
-
-
-## Task 4: Run it anywhere
-
-### Start the service
-1. Copy the example settings: `cp .env.example .env` (Windows: `copy .env.example .env`)
-2. Open `.env` and set a database password. Never commit this file.
-3. Start the API and the database with one command: `docker compose up --build`
-4. Open http://localhost:8000/health. It returns `{"status": "ok"}`.
-
-`schema.sql` loads automatically the first time the database starts, so the tables and sample data are ready. To reload from scratch: `docker compose down -v`, then start again.
-
-### Run the tests
-- With Docker: `docker compose exec api python manage.py test`
-- Without Docker: set the `DB_*` variables from `.env.example`, then `python manage.py test`
-- Tests also run on every push with GitHub Actions (`.github/workflows/tests.yml`), which also builds the Docker setup and checks `/health`.
-
-### What I would do next
-- Add tests for the remaining endpoints
-- Use gunicorn instead of the Django development server
-- Add authentication and pagination
-- Pin package versions in `requirements.txt`
-
-### Not finished
-- Only two API tests were written (invalid amount on POST, cancel a pending transfer).
-
-
-#########################################
-
-## Demo: endpoints to test
+### Endpoints to test
 The server runs at `http://127.0.0.1:8000`. Open each address in the browser. For POST and PATCH, the page says "Method Not Allowed" at first. Scroll to the bottom, choose `application/json`, paste the body and click the **POST** or **PATCH** button.
 
-### 1. Health check
+#### 1. Health check
 Address:
 ```
 http://127.0.0.1:8000/health
 ```
 Expected: `{"status": "ok"}`
 
-### 2. Create a transfer (valid)
+#### 2. Create a transfer (valid)
 Address:
 ```
 http://127.0.0.1:8000/transfers
@@ -82,7 +59,7 @@ Body:
 ```
 Expected: **201 Created**, fee 3.0, total 103.0, status PENDING. Note the `id` (11 on a fresh load of `schema.sql`).
 
-### 3. Create a transfer (invalid)
+#### 3. Create a transfer (invalid)
 Same address. Body:
 ```
 {"customerId": 1, "recipientId": 1, "amount": 5}
@@ -95,17 +72,18 @@ Recipient that belongs to another customer:
 ```
 Expected: **400**, "Recipient does not belong to this customer"
 
-### 4. Get one transfer
+#### 4. Get one transfer
 ```
 http://127.0.0.1:8000/transfers/1
 ```
 Expected: **200**, the transfer.
+
 ```
 http://127.0.0.1:8000/transfers/999
 ```
 Expected: **404**, "Transfer not found"
 
-### 5. Cancel a transfer
+#### 5. Cancel a transfer
 Use the id of the transfer created in step 2 (11 here). Address:
 ```
 http://127.0.0.1:8000/transfers/11/cancel
@@ -121,7 +99,7 @@ Cancelling a PAID transfer also gives 409:
 http://127.0.0.1:8000/transfers/1/cancel
 ```
 
-### 6. List a customer's transfers
+#### 6. List a customer's transfers
 Newest first:
 ```
 http://127.0.0.1:8000/customers/1/transfers
@@ -141,7 +119,9 @@ http://127.0.0.1:8000/customers/99/transfers
 
 To reset the sample data at any time, run `schema.sql` again.
 
-## Run the automated tests
+### Run the automated tests
+The API tests load `schema.sql` into a temporary test database.
+
 Stop the server first (**Ctrl+C**). In the terminal, with the virtual environment active, set the database password and run all the tests:
 ```
 $env:DB_PASSWORD='your-postgres-password'
@@ -158,23 +138,10 @@ Only the 7 fee unit tests:
 python -m unittest test_fees.py -v
 ```
 
-
-### Task 2: run the fee function and its tests
-Show the fee for the five task amounts:
-```
-python fees.py
-```
-Run the unit tests:
-```
-python -m unittest test_fees.py -v
-```
-Expected: `Ran 7 tests` and `OK`.
-
-
 ## Task 4: Run it anywhere
 
 ### Start with Docker
-1. Copy the example settings: `copy .env.example .env`
+1. Copy the example settings: `cp .env.example .env` (Windows: `copy .env.example .env`)
 2. Open `.env` and set a database password. Never commit this file.
 3. Start the API and the database with one command:
 ```
@@ -182,12 +149,7 @@ docker compose up --build
 ```
 4. Open http://127.0.0.1:8000/health. It returns `{"status": "ok"}`.
 
-`schema.sql` loads automatically the first time the database starts, so the tables and sample data are ready.
-
-Run the tests inside the container:
-```
-docker compose exec api python manage.py test
-```
+`schema.sql` loads automatically the first time the database starts, so the tables and sample data are ready. To reload from scratch: `docker compose down -v`, then start again.
 
 ### Start without Docker
 Load `schema.sql` into PostgreSQL, then:
@@ -197,5 +159,21 @@ $env:DB_PASSWORD='your-postgres-password'
 python manage.py runserver
 ```
 
+### Run the tests
+- With Docker:
+```
+docker compose exec api python manage.py test
+```
+- Without Docker: set the `DB_*` variables from `.env.example`, then `python manage.py test`
+
 ### Continuous integration
 `.github/workflows/tests.yml` runs on every push. The `test` job runs all the tests, and the `docker` job builds the Docker setup, starts it and checks `/health` and the sample data. See the **Actions** tab on GitHub.
+
+## What I would do next
+- Add tests for the remaining endpoints
+- Use gunicorn instead of the Django development server
+- Add authentication and pagination
+- Pin package versions in `requirements.txt`
+
+## Not finished
+- Only two API tests were written (invalid amount on POST, cancel a pending transfer).
