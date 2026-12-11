@@ -2,7 +2,23 @@ from django.db import connection
 from django.db.utils import OperationalError
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
+from decimal import Decimal, InvalidOperation
+from fees import calculate_fee
 
+COLUMNS = "id, customer_id, recipient_id, amount, fee, total, status, created_at"
+
+
+def row_to_transfer(row):
+    return {
+        "id": row[0],
+        "customerId": row[1],
+        "recipientId": row[2],
+        "amount": row[3],
+        "fee": row[4],
+        "total": row[5],
+        "status": row[6],
+        "createdAt": row[7],
+    }
 
 @api_view(["GET"])
 def health(request):
@@ -11,3 +27,48 @@ def health(request):
     except OperationalError:
         return Response({"error": "Database cannot be reached"}, status=503)
     return Response({"status": "ok"})
+
+
+@api_view(["POST"])
+def create_transfer(request):
+    customer_id = request.data.get("customerId")
+    recipient_id = request.data.get("recipientId")
+
+    if not isinstance(customer_id, int) or not isinstance(recipient_id, int):
+        return Response({"error": "customerId and recipientId must be whole numbers"}, status=400)
+
+    try:
+        amount = Decimal(str(request.data.get("amount")))
+    except InvalidOperation:
+        return Response({"error": "amount must be a number"}, status=400)
+
+    if not amount.is_finite():
+        return Response({"error": "amount must be a number"}, status=400)
+    if amount < 10 or amount > 1000:
+        return Response({"error": "amount must be between 10 and 1000"}, status=400)
+
+    amount = amount.quantize(Decimal("0.01"))
+
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT id FROM customers WHERE id = %s", [customer_id])
+        if cursor.fetchone() is None:
+            return Response({"error": "Customer does not exist"}, status=400)
+
+        cursor.execute(
+            "SELECT id FROM recipients WHERE id = %s AND customer_id = %s",
+            [recipient_id, customer_id],
+        )
+        if cursor.fetchone() is None:
+            return Response({"error": "Recipient does not belong to this customer"}, status=400)
+        
+        fee = calculate_fee(amount)
+        total = amount + fee
+
+        cursor.execute(
+            "INSERT INTO transfers (customer_id, recipient_id, amount, fee, total, status) "
+            "VALUES (%s, %s, %s, %s, %s, 'PENDING') RETURNING " + COLUMNS,
+            [customer_id, recipient_id, amount, fee, total],
+        )
+        row = cursor.fetchone()
+
+    return Response(row_to_transfer(row), status=201)
