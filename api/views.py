@@ -72,3 +72,14 @@ def create_transfer(request):
         row = cursor.fetchone()
 
     return Response(row_to_transfer(row), status=201)
+
+@api_view(["GET"])
+def get_transfer(request, transfer_id):
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT " + COLUMNS + " FROM transfers WHERE id = %s", [transfer_id])
+        row = cursor.fetchone()
+
+    if row is None:
+        return Response({"error": "Transfer not found"}, status=404)
+
+    return Response(row_to_transfer(row))
