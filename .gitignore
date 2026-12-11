@@ -6,3 +6,4 @@ __pycache__/
 *.session.sql
 db.sqlite3
 q.sql
+node_modules/
